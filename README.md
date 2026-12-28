@@ -41,7 +41,18 @@ Based on the original **Flarial V2 (`dll-oss`)** DOOM module and [`doomgeneric`]
 
 Instead of streaming raw PCM, the DOOM plugin writes lightweight SFX/music events (lump name, volume, stereo pan) to Flarial's script store (`doom_audio.json`). The included C++17 helper ([`audio_helper/main.cpp`](audio_helper/main.cpp)) watches that file, reads the actual `DS*` DMX sound effects and `D_*` MUS music tracks directly from your local `DOOM.WAD`, and plays 16-channel stereo SFX + synthesized DOOM music via **SDL2**.
 
-### Compiling with `g++`
+### Using Prebuilt Release Binaries (Easiest)
+Download from the [**Releases**](https://github.com/EpiclyRaspberry/flarialv3-doom-port/releases/latest) page:
+- **Windows:** Download **`doom_audio_helper-windows-x86_64.zip`**, extract `doom_audio_helper.exe` and `SDL2.dll` into the same folder, and run:
+  ```powershell
+  .\doom_audio_helper.exe --iwad "C:\path\to\DOOM.WAD"
+  ```
+- **Linux:** Download **`doom_audio_helper-linux-x86_64`**, make it executable (`chmod +x doom_audio_helper-linux-x86_64`), and run:
+  ```bash
+  ./doom_audio_helper-linux-x86_64 --iwad /path/to/DOOM.WAD
+  ```
+
+### Compiling from Source with `g++`
 
 #### Windows (MSYS2 / MinGW-w64)
 1. Install [MSYS2](https://www.msys2.org/) and open the **MSYS2 UCRT64** terminal.
@@ -89,23 +100,55 @@ Make sure **External Audio Helper** is enabled in the DOOM module's **Audio** se
 
 ## Windows Installation Guide
 
-### Prerequisites
-1. **Minecraft: Bedrock Edition** with **Flarial V3** installed.
-2. **Python 3.10+** ([python.org/downloads](https://www.python.org/downloads/) — make sure **"Add Python to PATH"** is checked during installation).
-3. A legal DOOM IWAD file (e.g. `DOOM.WAD`, `DOOM1.WAD`, `DOOM2.WAD`, or `FREEDOOM1.WAD`).
+### Option A: Using Prebuilt Release Downloads (Recommended — No Python Needed)
 
-### Step 1: Download this repository
-Clone with Git or click **Code → Download ZIP** and extract it somewhere convenient (for example `C:\Users\<You>\Downloads\flarialv3-doom-port`):
+1. Go to the [**Releases**](https://github.com/EpiclyRaspberry/flarialv3-doom-port/releases/latest) page and download:
+   - **`flarialv3-doom-plugin-v1.0.0.zip`**
+   - **`pack_wad-windows-x86_64.exe`**
+   - *(Optional, for SFX & Music)* **`doom_audio_helper-windows-x86_64.zip`**
+2. Extract **`flarialv3-doom-plugin-v1.0.0.zip`** so that the `doom` folder lands directly inside Flarial's plugins folder:
+   ```text
+   %APPDATA%\flarial\plugins\doom\
+   ```
+   *(Verify that `%APPDATA%\flarial\plugins\doom\meta.json` exists.)*
+3. Flarial V3 enforces a **4 MiB per-file limit** on embedded plugin resources. Run **`pack_wad-windows-x86_64.exe`** in PowerShell or Command Prompt to split your legal WAD (`DOOM.WAD`, `DOOM1.WAD`, `DOOM2.WAD`, or `FREEDOOM1.WAD`) into `<= 4 MiB` chunks and update `meta.json`:
+
+   **PowerShell:**
+   ```powershell
+   .\pack_wad-windows-x86_64.exe "C:\path\to\DOOM.WAD" "$env:APPDATA\flarial\plugins\doom"
+   ```
+
+   **Command Prompt (cmd.exe):**
+   ```bat
+   pack_wad-windows-x86_64.exe "C:\path\to\DOOM.WAD" "%APPDATA%\flarial\plugins\doom"
+   ```
+4. *(Optional, for audio)* Extract **`doom_audio_helper-windows-x86_64.zip`** (`doom_audio_helper.exe` + `SDL2.dll`) into any folder and run it while playing:
+   ```powershell
+   .\doom_audio_helper.exe --iwad "C:\path\to\DOOM.WAD"
+   ```
+5. Launch Minecraft with **Flarial V3**, reload scripts (**F6** / Plugins menu), and enable **DOOM**!
+   - *(Recommended)* Bind a hotkey to **DOOM Control Release** so you can toggle input between DOOM and Minecraft at any time.
+   - Open Flarial's **HUD Editor** to drag and resize the DOOM window.
+
+---
+
+### Option B: Installing from Source (Python 3.10+ or `g++`)
+
+#### Prerequisites
+1. **Minecraft: Bedrock Edition** with **Flarial V3** installed.
+2. **Python 3.10+** ([python.org/downloads](https://www.python.org/downloads/) — check **"Add Python to PATH"**) **or** a C++17 `g++` compiler (to compile [`tools/pack_wad.cpp`](tools/pack_wad.cpp)).
+3. A legal DOOM IWAD file (`DOOM.WAD`, `DOOM1.WAD`, `DOOM2.WAD`, or `FREEDOOM1.WAD`).
+
+#### Step 1: Download this repository
+Clone with Git or click **Code → Download ZIP** and extract it:
 
 ```powershell
 git clone https://github.com/EpiclyRaspberry/flarialv3-doom-port.git
 cd flarialv3-doom-port
 ```
 
-### Step 2: Pack your WAD & install the plugin
-Flarial V3 enforces a **4 MiB per-file limit** on embedded plugin resources. The included `tools/pack_wad.py` script automatically splits your IWAD into `<= 4 MiB` binary chunks (`plugin/assets/wad_0.bin`, `wad_1.bin`, ...), updates `plugin/meta.json`, and copies the finished plugin straight into Flarial's plugins folder.
-
-Open **Command Prompt (cmd)** or **PowerShell** in the repository folder and run:
+#### Step 2: Pack your WAD & install the plugin
+Open **PowerShell** or **Command Prompt** in the repository folder and run:
 
 **PowerShell:**
 ```powershell
@@ -117,7 +160,7 @@ python tools\pack_wad.py "C:\path\to\DOOM.WAD" plugin --install "$env:APPDATA\fl
 python tools\pack_wad.py "C:\path\to\DOOM.WAD" plugin --install "%APPDATA%\flarial\plugins\doom"
 ```
 
-*(Replace `C:\path\to\DOOM.WAD` with the actual path to your WAD file.)*
+*(Replace `C:\path\to\DOOM.WAD` with the actual path to your WAD file. On Linux, you can also use the prebuilt `pack_wad-linux-x86_64` binary or compile `tools/pack_wad.cpp` with `g++ -std=c++17 -O2 tools/pack_wad.cpp -o pack_wad`.)*
 
 When it succeeds, you should see output similar to:
 ```text
@@ -126,7 +169,7 @@ Updated plugin\meta.json (4 resource entries)
 Installed plugin to C:\Users\<You>\AppData\Roaming\flarial\plugins\doom
 ```
 
-### Step 3: Load & Enable in Flarial V3
+#### Step 3: Load & Enable in Flarial V3
 1. Launch Minecraft with **Flarial V3**.
 2. Open the Flarial menu → **Plugins / Scripts** and click **Reload** (or press **F6** if already in-game).
 3. Enable the **DOOM** module!
