@@ -34,7 +34,57 @@ Based on the original **Flarial V2 (`dll-oss`)** DOOM module and [`doomgeneric`]
 > - **`640×400` (2×)**, **`960×600` (3×)**, and **`1280×800` (4×)** render 4×–16× as many pixels per frame and are **very CPU-heavy** — expect significantly lower FPS in Minecraft while using them.
 
 > [!NOTE]
-> **Audio:** Flarial V3's scripting sandbox does not expose raw PCM audio streaming, so the plugin runs **without built-in sound** by default (it emits sound/music events to `scriptStore("doom_audio")` for optional external helpers, without affecting gameplay).
+> **Audio:** Flarial V3's scripting sandbox does not expose raw PCM audio streaming, so the plugin runs silently on its own. To enable full stereo **DOOM SFX & MUS music**, compile and run the included cross-platform [`audio_helper/main.cpp`](audio_helper/main.cpp) tool (see [Optional: External Audio Helper](#optional-external-audio-helper-sfx--music) below).
+
+---
+
+## Optional: External Audio Helper (SFX & Music)
+
+Instead of streaming raw PCM, the DOOM plugin writes lightweight SFX/music events (lump name, volume, stereo pan) to Flarial's script store (`doom_audio.json`). The included C++17 helper ([`audio_helper/main.cpp`](audio_helper/main.cpp)) watches that file, reads the actual `DS*` DMX sound effects and `D_*` MUS music tracks directly from your local `DOOM.WAD`, and plays 16-channel stereo SFX + synthesized DOOM music via **SDL2**.
+
+### Compiling with `g++`
+
+#### Windows (MSYS2 / MinGW-w64)
+1. Install [MSYS2](https://www.msys2.org/) and open the **MSYS2 UCRT64** terminal.
+2. Install `g++` and SDL2:
+   ```bash
+   pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-pkgconf
+   ```
+3. Compile `doom_audio_helper.exe`:
+   ```bash
+   g++ -std=c++17 -O2 audio_helper/main.cpp -o doom_audio_helper.exe $(pkg-config --cflags --libs sdl2)
+   ```
+   *(If running `doom_audio_helper.exe` from PowerShell/cmd outside MSYS2, make sure `C:\msys64\ucrt64\bin` is in your `PATH` or copy `SDL2.dll` next to `doom_audio_helper.exe`.)*
+
+#### Linux (GCC / `g++`)
+1. Install `g++` and SDL2 development headers:
+   - **Arch / CachyOS / Manjaro:** `sudo pacman -S gcc sdl2 pkgconf`
+   - **Ubuntu / Debian:** `sudo apt install g++ libsdl2-dev pkg-config`
+   - **Fedora:** `sudo dnf install gcc-c++ SDL2-devel pkgconf-pkg-config`
+2. Compile `doom_audio_helper`:
+   ```bash
+   g++ -std=c++17 -O2 audio_helper/main.cpp -o doom_audio_helper $(pkg-config --cflags --libs sdl2)
+   ```
+
+### Running the Audio Helper
+
+**Windows (PowerShell / cmd):**
+```powershell
+.\doom_audio_helper.exe --iwad "C:\path\to\DOOM.WAD"
+```
+*(Automatically watches `%APPDATA%\flarial\script-store\doom-v3\doom_audio.json`. Pass `--watch <path>` to override.)*
+
+**Linux:**
+```bash
+./doom_audio_helper --iwad /path/to/DOOM.WAD --watch /path/to/flarial/script-store/doom-v3/doom_audio.json
+```
+
+**Quick self-test** (verifies SDL2 audio + WAD loading without launching Minecraft):
+```bash
+./doom_audio_helper --iwad /path/to/DOOM.WAD --test-sfx DSPISTOL --test-mus D_E1M1
+```
+
+Make sure **External Audio Helper** is enabled in the DOOM module's **Audio** settings in Flarial V3.
 
 ---
 
