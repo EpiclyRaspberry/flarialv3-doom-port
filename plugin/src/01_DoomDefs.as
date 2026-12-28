@@ -27,7 +27,9 @@ enum DoomDetailMode {
     DETAIL_FAST = 2,       // 160x100 quarter-res fast mode (2x2 pixels)
     DETAIL_HIRES_2X = 3,   // 640x400 Crispy-style 2x hi-res (4x pixels)
     DETAIL_ULTRA_3X = 4,   // 960x600 3x ultra-res (9x pixels - heavy CPU)
-    DETAIL_MAX_4X = 5      // 1280x800 4x max-res (16x pixels - extreme CPU)
+    DETAIL_MAX_4X = 5,     // 1280x800 4x max-res (16x pixels - extreme CPU)
+    DETAIL_GPU_FLAT = 6,   // Hardware GPU 3D (flat-shaded native monitor res)
+    DETAIL_GPU_TEXEL = 7   // Hardware GPU 3D (baked texel-grid native monitor res)
 }
 
 enum DoomControlPreset {

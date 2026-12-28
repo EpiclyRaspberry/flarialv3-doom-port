@@ -96,8 +96,8 @@ class DoomControlReleaseModule {
 class DoomModule {
     [section "Display"]
     [setting "Detail Mode"]
-    [description "Internal 3D resolution. WARNING: 640x400+ is very CPU-intensive in interpreted AngelScript; 960x600 and 1280x800 may drop FPS heavily!"]
-    [options "High (320x200)", "Classic Low (160x200)", "Fast (160x100)", "Hi-Res 2x (640x400) [Heavy]", "Ultra 3x (960x600) [Very Heavy]", "Max 4x (1280x800) [Extreme]"]
+    [description "Software resolution or Hardware GPU 3D mode. GPU modes render 3D at native monitor resolution via VRAM meshes. WARNING: Software 640x400+ is very CPU-heavy!"]
+    [options "High (320x200)", "Classic Low (160x200)", "Fast (160x100)", "Hi-Res 2x (640x400) [Heavy]", "Ultra 3x (960x600) [Very Heavy]", "Max 4x (1280x800) [Extreme]", "GPU 3D Fast (Flat)", "GPU 3D Texel-Grid (Baked)"]
     DoomDetailMode detailMode = DETAIL_HIGH;
 
     [setting "Size"] [min 0.5f] [max 6.0f] [step 0.1f]
@@ -316,6 +316,36 @@ class DoomModule {
             float originX = horizontalOffset;
             float originY = vp.y - verticalOffset - dispH;
 
+            bool useGpu3D = R_IsGpuMode() && g_gamestate == GS_LEVEL && !g_automapactive && !g_wiping && !g_menuactive && g_player.mo !is null;
+            if (useGpu3D) {
+                R_GpuPrepareFrame(vp.x, vp.y, originX, originY, dispW, dispH);
+
+                // Emit GPU 3D chunks across overUiTransaction calls (max 2 static chunks per tx)
+                int totalChunks = int(g_gpuStaticChunks.length());
+                if (totalChunks == 0) {
+                    g_gpuChunkStart = 0;
+                    g_gpuChunkEnd = 0;
+                    g_gpuIsFirstPass = true;
+                    g_gpuIsLastPass = true;
+                    overUiTransaction(renderTransactionCallback(this.drawDoomGpu3D));
+                } else {
+                    int c = 0;
+                    while (c < totalChunks) {
+                        int endC = c + 2;
+                        if (endC > totalChunks) endC = totalChunks;
+                        g_gpuChunkStart = c;
+                        g_gpuChunkEnd = endC;
+                        g_gpuIsFirstPass = (c == 0);
+                        g_gpuIsLastPass = (endC >= totalChunks);
+                        overUiTransaction(renderTransactionCallback(this.drawDoomGpu3D));
+                        c = endC;
+                    }
+                }
+
+                DLogHeartbeat(vp, 0);
+                return;
+            }
+
             V_PrepareBlit(originX, originY, pxW, pxH);
 
             uint totalInds = V_TotalIndicesCount();
@@ -349,6 +379,13 @@ class DoomModule {
 
     void drawHudBox(Rect@) {
         // Transparent anchor box tracked by Flarial's HUD Editor for drag & resize
+    }
+
+    bool g_gpuIsFirstPass = true;
+    bool g_gpuIsLastPass = true;
+
+    void drawDoomGpu3D(Transaction@ t) {
+        R_GpuExecutePass(t, g_gpuIsFirstPass, g_gpuIsLastPass);
     }
 
     void drawDoomOverlay(Transaction@ t) {

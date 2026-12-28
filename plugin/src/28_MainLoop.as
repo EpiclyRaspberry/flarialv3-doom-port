@@ -99,13 +99,14 @@ void D_Display() {
 
     bool wipe = (g_gamestate != g_wipegamestate);
     if (wipe) {
-        F_WipeStart();
+        if (R_IsGpuMode()) g_wipegamestate = g_gamestate;
+        else F_WipeStart();
     }
 
     if (g_gamestate == GS_LEVEL) {
         if (g_automapactive) {
             AM_Drawer();
-        } else {
+        } else if (!R_IsGpuMode() || g_menuactive) {
             R_RenderPlayerView(g_player);
         }
         ST_Drawer(g_screenblocks >= 11);

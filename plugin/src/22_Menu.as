@@ -90,8 +90,8 @@ void M_HandleSelect() {
             M_ClearMenus();
             D_StartTitle();
         } else if (g_menuItem == 1) {
-            // Cycle detail mode (includes hi-res 2x/3x/4x)
-            int next = (int(g_detailMode) + 1) % 6;
+            // Cycle detail mode (includes hi-res 2x/3x/4x + GPU 3D modes)
+            int next = (int(g_detailMode) + 1) % 8;
             g_detailMode = DoomDetailMode(next);
             R_SetViewSize(g_screenblocks);
         } else if (g_menuItem == 2) {
@@ -196,7 +196,7 @@ bool M_Responder(DoomEvent@ ev) {
             return true;
         }
         if (ch == DKEY_F5) {
-            int next = (int(g_detailMode) + 1) % 6;
+            int next = (int(g_detailMode) + 1) % 8;
             g_detailMode = DoomDetailMode(next);
             R_SetViewSize(g_screenblocks);
             if (g_detailMode == DETAIL_HIGH) g_player.message = "HIGH DETAIL (320X200)";
@@ -204,7 +204,9 @@ bool M_Responder(DoomEvent@ ev) {
             else if (g_detailMode == DETAIL_FAST) g_player.message = "FAST MODE (160X100)";
             else if (g_detailMode == DETAIL_HIRES_2X) g_player.message = "HI-RES 2X (640X400) - HEAVY CPU";
             else if (g_detailMode == DETAIL_ULTRA_3X) g_player.message = "ULTRA 3X (960X600) - VERY HEAVY CPU";
-            else g_player.message = "MAX 4X (1280X800) - EXTREME CPU";
+            else if (g_detailMode == DETAIL_MAX_4X) g_player.message = "MAX 4X (1280X800) - EXTREME CPU";
+            else if (g_detailMode == DETAIL_GPU_FLAT) g_player.message = "GPU 3D FAST (FLAT-SHADED)";
+            else g_player.message = "GPU 3D TEXEL-GRID (BAKED)";
             return true;
         }
         if (ch == DKEY_F11) {
@@ -287,6 +289,8 @@ void M_Drawer() {
         else if (g_detailMode == DETAIL_HIRES_2X) det = "2X 640X400";
         else if (g_detailMode == DETAIL_ULTRA_3X) det = "3X 960X600";
         else if (g_detailMode == DETAIL_MAX_4X) det = "4X 1280X800";
+        else if (g_detailMode == DETAIL_GPU_FLAT) det = "GPU 3D FLAT";
+        else if (g_detailMode == DETAIL_GPU_TEXEL) det = "GPU 3D TEXEL";
         HU_DrawText(60, 50 + LINEHEIGHT, "DETAIL: " + det);
         HU_DrawText(60, 50 + LINEHEIGHT * 2, "SCREEN SIZE: " + formatInt(g_screenblocks));
         HU_DrawText(60, 50 + LINEHEIGHT * 3, "GAMMA: " + formatInt(g_usegamma));
