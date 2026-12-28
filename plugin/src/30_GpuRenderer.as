@@ -737,7 +737,7 @@ void R_GpuBuildSprites(float eyeX, float eyeY, float rightX, float rightY, float
                 Vec3 p2(mx + rightX * u1, my + rightY * u1, mz + sq.y1);
                 Vec3 p3(mx + rightX * u0, my + rightY * u0, mz + sq.y1);
                 Vec4 col = R_GpuShadeColor(R_GpuPaletteRgb(sq.palIdx), light, 1.0f);
-                if (shadow) { col.x *= 0.25f; col.y *= 0.25f; col.z *= 0.25f; }
+                if (shadow) { col = Vec4(col.x * 0.25f, col.y * 0.25f, col.z * 0.25f, col.w); }
                 R_GpuPushQuad(g_gpuSpriteChunk, p0, p1, p2, p3, col);
             }
             @mo = nextMo;
