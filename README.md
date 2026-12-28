@@ -1,4 +1,8 @@
-# DOOM for Flarial V3 (Pure AngelScript)
+# DOOM for Flarial V3 (Pure AngelScript) — `gpu-renderer` Branch
+
+> [!IMPORTANT]
+> You are viewing the experimental **`gpu-renderer`** branch, which adds **Hardware GPU-Accelerated 3D Rendering** (`GPU 3D Fast (Flat)` and `GPU 3D Texel-Grid (Baked)`) on top of the authentic software renderer.
+> For the stable software-only release, see the [`main`](https://github.com/EpiclyRaspberry/flarialv3-doom-port/tree/main) branch.
 
 A complete, self-contained **pure AngelScript** port of the DOOM engine running directly inside **Flarial V3** for Minecraft: Bedrock Edition (works on both **Direct3D 11** and **Direct3D 12**, with zero native C++ DLLs required).
 
@@ -132,6 +136,31 @@ Configurable in the **DOOM** module settings (`Detail Mode`) or in-game via `F5`
 | `Hi-Res 2x (640×400) [Heavy]` | `640 × 400` | 4× pixels. Heavy CPU load. |
 | `Ultra 3x (960×600) [Very Heavy]` | `960 × 600` | 9× pixels. Very heavy CPU load. |
 | `Max 4x (1280×800) [Extreme]` | `1280 × 800` | 16× pixels. Extreme CPU load; mainly for screenshots/testing. |
+| `GPU 3D Fast (Flat)` | **Native Monitor Res** | Hardware GPU 3D flat-shaded mode (1 cached VRAM chunk for E1M1). Blazing fast. |
+| `GPU 3D Texel-Grid (Baked)` | **Native Monitor Res** | Hardware GPU 3D with WAD wall textures baked as `8×8` colored texel quads in VRAM. |
+
+---
+
+## How the GPU 3D Scripting Sorcery Works
+
+Flarial V3's AngelScript sandbox does **not** expose custom shaders, compute shaders, `createTexture(rgba)` pixel uploads, or UV coordinates on `WorldVertex` — only untextured, vertex-colored `WorldMesh` buffers (`WorldVertex(position, color)`) and `pushViewMat` / `pushProjMat` inside `overUiTransaction`.
+
+To offload DOOM's 3D rendering to the GPU anyway in pure AngelScript ([`plugin/src/30_GpuRenderer.as`](plugin/src/30_GpuRenderer.as)), this branch chains together seven graphics tricks:
+
+1. **Zero-Cost Hardware Depth-Scissor Masking (`alpha = 0, depthWrite = true`)**
+   `overUiTransaction` has no GPU scissor-rect API, so 3D triangles crossing the edge of the movable DOOM window would normally bleed over Minecraft. Before pushing 3D matrices, we draw **4 completely invisible quads** (`alpha = 0`, `alphaBlend = true`, `depthWrite = true`) covering the screen *outside* the DOOM box at `z = 0.01` (`z_ndc = 0.0001`). Minecraft's pixels remain 100% untouched, while the hardware depth buffer outside the DOOM box is locked to `0.0001` — so the GPU automatically clips any 3D triangle that pokes outside the DOOM window! Inside the box, a sky gradient quad at `z = 99.9` (`z_ndc = 0.999`) clears viewport depth and paints the DOOM sky.
+2. **Custom LH_ZO Viewport-Mapped Perspective Matrix**
+   We build a Left-Handed Zero-to-One perspective matrix (`z_ndc ∈ [0.01, 0.99]`) matching DOOM's exact 90° horizontal FOV and fold the movable/resizable DOOM window's NDC rectangle `(cx, cy, sx, sy)` directly into the projection matrix, pushed via `pushProjMat` + `pushViewMat`.
+3. **Watertight BSP-Clipped Subsector Floors & Ceilings**
+   DOOM subsectors are convex, but their `Seg`s don't always form closed loops. On level load, we walk DOOM's `BspNode` tree and recursively Sutherland-Hodgman clip a root map bounding box against every partition line and every `Seg` in each `SubSector`, producing watertight triangle-fanned floors and ceilings (skipping `F_SKY1` ceilings so the GPU sky backdrop shows through).
+4. **Baked Texel-Grid VRAM Meshes (`drawCachedMesh`)**
+   Without UVs or custom textures, `GPU 3D Texel-Grid` subdivides every wall into `8×8` map-unit colored quads sampled from the actual WAD textures (preserving computer panels, techwalls, bricks, doors, and transparent midtexture grates) and bakes them **once on level load** into `<= 14,000`-quad `WorldMesh` chunks (staying safely under the 65,536-vertex per-draw limit). Every frame, `R_RenderPlayerView` is skipped completely and the CPU just issues a handful of `drawCachedMesh()` calls.
+5. **Lazy Dynamic-Sector Promotion**
+   All sectors start in the static VRAM cache. Whenever a door opens, an elevator moves, a crusher activates, or a light blinks, that sector is lazily promoted to a separate dynamic `WorldMesh` that only re-uploads on frames when its height or light changes — keeping ~98% of the map untouched in VRAM.
+6. **Cached RLE Pixel-Art 3D Sprite Billboards**
+   Each WAD sprite lump is decoded once into a downsampled (`<= 20×20`) horizontal-RLE quad template and emitted per-frame as a 3D camera-facing billboard in world space, sorted automatically by the hardware Z-buffer (supporting 8-angle rotations, fullbright frames, and Spectre shadows).
+7. **Ortho 2D Weapon & Hashed 32px Status Bar**
+   After popping the 3D matrices, the player's weapon PSprite (RLE-decoded directly from the WAD patch) and the bottom 32px status bar (hashed & cached) are drawn in 2D ortho on top — with zero full-screen software framebuffer clears.
 
 ---
 
