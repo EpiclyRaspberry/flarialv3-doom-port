@@ -1,0 +1,17 @@
+# Copyrighted IWAD/PWAD files & split chunks (users supply their own WAD)
+*.wad
+*.WAD
+plugin/assets/wad_*.bin
+wad_*.bin
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Build & editor artifacts
+build/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

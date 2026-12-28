@@ -1,0 +1,11 @@
+{
+    "id": "doom.v3",
+    "pluginName": "DOOM",
+    "pluginVersion": "1.0.0",
+    "pluginAuthor": "Raspberry",
+    "pluginDescription": "Full pure-AngelScript DOOM engine port for Flarial V3 (DX11 & DX12).",
+    "description": "description.md",
+    "resources": {
+        "tables": "assets/tables.bin"
+    }
+}

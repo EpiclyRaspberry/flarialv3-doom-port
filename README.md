@@ -1,0 +1,153 @@
+# DOOM for Flarial V3 (Pure AngelScript)
+
+A complete, self-contained **pure AngelScript** port of the DOOM engine running directly inside **Flarial V3** for Minecraft: Bedrock Edition (works on both **Direct3D 11** and **Direct3D 12**, with zero native C++ DLLs required).
+
+Based on the original **Flarial V2 (`dll-oss`)** DOOM module and [`doomgeneric`](https://github.com/ozkl/doomgeneric), re-implemented from scratch in AngelScript to run natively inside Flarial V3's scripting engine.
+
+---
+
+## Features
+
+- **Full DOOM Engine in Pure AngelScript**: 3D BSP renderer (walls, flats, sky, sprites, weapon psprites, Spectre fuzz, lighting/colormaps), physics & collision, doors/lifts/crushers/teleports/switches, monster AI, pickups, interactive menus, status bar, HUD messages, automap, intermission & finale screens, screen wipe, classic cheats, and persistent savegames (stored via Flarial's `scriptStore`).
+- **Movable & Resizable Overlay**: Drag and resize the DOOM window directly in Flarial's HUD Editor.
+- **Selectable Internal Resolutions**: From classic `160×100` and `320×200` all the way up to `1280×800` (4× native).
+- **Companion Input Release Module (`DOOM Control Release`)**: Instantly return keyboard/mouse control to Minecraft at any time without hiding DOOM.
+- **Bring Your Own WAD**: Supports `DOOM.WAD` (*The Ultimate Doom*), `DOOM1.WAD` (Shareware), `DOOM2.WAD`, and `FREEDOOM1.WAD` / `FREEDOOM2.WAD`.
+
+---
+
+## Warnings & Important Notes
+
+> [!WARNING]
+> **No WAD files are included in this repository.**
+> Original DOOM WAD files (`DOOM.WAD`, `DOOM2.WAD`) are copyrighted by id Software / ZeniMax Media. You must provide your own legally obtained IWAD (or use the free, open-source [Freedoom](https://freedoom.github.io/) `FREEDOOM1.WAD` / `FREEDOOM2.WAD` or the shareware `DOOM1.WAD`).
+
+> [!WARNING]
+> **Hi-Res Performance (`640×400` and above):**
+> The DOOM software renderer runs inside interpreted AngelScript on the CPU.
+> - **`320×200` (High)** is the recommended default.
+> - **`160×200` (Low)** and **`160×100` (Fast)** give higher FPS on slower CPUs.
+> - **`640×400` (2×)**, **`960×600` (3×)**, and **`1280×800` (4×)** render 4×–16× as many pixels per frame and are **very CPU-heavy** — expect significantly lower FPS in Minecraft while using them.
+
+> [!NOTE]
+> **Audio:** Flarial V3's scripting sandbox does not expose raw PCM audio streaming, so the plugin runs **without built-in sound** by default (it emits sound/music events to `scriptStore("doom_audio")` for optional external helpers, without affecting gameplay).
+
+---
+
+## Windows Installation Guide
+
+### Prerequisites
+1. **Minecraft: Bedrock Edition** with **Flarial V3** installed.
+2. **Python 3.10+** ([python.org/downloads](https://www.python.org/downloads/) — make sure **"Add Python to PATH"** is checked during installation).
+3. A legal DOOM IWAD file (e.g. `DOOM.WAD`, `DOOM1.WAD`, `DOOM2.WAD`, or `FREEDOOM1.WAD`).
+
+### Step 1: Download this repository
+Clone with Git or click **Code → Download ZIP** and extract it somewhere convenient (for example `C:\Users\<You>\Downloads\flarialv3-doom-port`):
+
+```powershell
+git clone https://github.com/EpiclyRaspberry/flarialv3-doom-port.git
+cd flarialv3-doom-port
+```
+
+### Step 2: Pack your WAD & install the plugin
+Flarial V3 enforces a **4 MiB per-file limit** on embedded plugin resources. The included `tools/pack_wad.py` script automatically splits your IWAD into `<= 4 MiB` binary chunks (`plugin/assets/wad_0.bin`, `wad_1.bin`, ...), updates `plugin/meta.json`, and copies the finished plugin straight into Flarial's plugins folder.
+
+Open **Command Prompt (cmd)** or **PowerShell** in the repository folder and run:
+
+**PowerShell:**
+```powershell
+python tools\pack_wad.py "C:\path\to\DOOM.WAD" plugin --install "$env:APPDATA\flarial\plugins\doom"
+```
+
+**Command Prompt (cmd.exe):**
+```bat
+python tools\pack_wad.py "C:\path\to\DOOM.WAD" plugin --install "%APPDATA%\flarial\plugins\doom"
+```
+
+*(Replace `C:\path\to\DOOM.WAD` with the actual path to your WAD file.)*
+
+When it succeeds, you should see output similar to:
+```text
+Packed DOOM.WAD (IWAD, 2306 lumps, 12,408,292 bytes) into 3 chunks in plugin\assets
+Updated plugin\meta.json (4 resource entries)
+Installed plugin to C:\Users\<You>\AppData\Roaming\flarial\plugins\doom
+```
+
+### Step 3: Load & Enable in Flarial V3
+1. Launch Minecraft with **Flarial V3**.
+2. Open the Flarial menu → **Plugins / Scripts** and click **Reload** (or press **F6** if already in-game).
+3. Enable the **DOOM** module!
+4. *(Recommended)* Bind a convenient hotkey to the **DOOM Control Release** module so you can toggle keyboard/mouse capture between DOOM and Minecraft at any time.
+5. Open Flarial's **HUD Editor** to drag and resize the DOOM screen wherever you like.
+
+---
+
+## Controls
+
+You can switch between **Classic (Arrows)** and **WASD + Mouse** in the **DOOM** module settings.
+
+### Classic (Arrows)
+| Action | Key |
+| :--- | :--- |
+| Move Forward / Back | `Up` / `Down` |
+| Turn Left / Right | `Left` / `Right` |
+| Strafe | `Alt` + `Left`/`Right` or `,` / `.` |
+| Fire | `Ctrl` |
+| Use / Open Doors / Switches | `Space` |
+| Run | `Shift` |
+| Weapons | `1` – `7` |
+| Automap | `Tab` |
+| Menu / Back | `Escape` |
+| Menu Select | `Enter` |
+
+### WASD + Mouse
+| Action | Key |
+| :--- | :--- |
+| Move / Strafe | `W` / `A` / `S` / `D` |
+| Turn Left / Right | `Left`/`Right` or `Q`/`E` |
+| Fire | `Left Click` or `Ctrl` |
+| Use / Open Doors / Switches | `F` or `Space` |
+| Run | `Shift` |
+| Weapons | `1` – `7` |
+| Automap | `Tab` |
+| Menu / Back | `Escape` |
+
+### Function Keys & Classic Cheats
+- **`F5`**: Cycle internal resolution / detail mode in-game.
+- **`F11`**: Cycle gamma correction (0–4).
+- **`-` / `=`**: Shrink / expand 3D viewport size (toggle status bar).
+- **Classic Cheats** *(type directly during gameplay)*: `iddqd` (God mode), `idkfa` (All weapons, ammo & keys), `idfa` (All weapons & ammo), `idclip` / `idspispopd` (No-clip), `idchoppers` (Chainsaw), `iddt` (Automap reveal), `idclevXY` (Warp to level `E X M Y` or `MAP XY`).
+
+---
+
+## Resolution & Detail Modes
+
+Configurable in the **DOOM** module settings (`Detail Mode`) or in-game via `F5` / `Options -> Detail`:
+
+| Mode | Internal Resolution | Notes |
+| :--- | :--- | :--- |
+| `High (320×200)` | `320 × 200` | **Default.** Authentic DOOM resolution, best balance of sharpness and FPS. |
+| `Low (160×200)` | `160 × 200` | Classic DOOM low-detail mode (2× wide columns). Faster. |
+| `Fast (160×100)` | `160 × 100` | 2×2 pixel blocks. Fastest software mode. |
+| `Hi-Res 2x (640×400) [Heavy]` | `640 × 400` | 4× pixels. Heavy CPU load. |
+| `Ultra 3x (960×600) [Very Heavy]` | `960 × 600` | 9× pixels. Very heavy CPU load. |
+| `Max 4x (1280×800) [Extreme]` | `1280 × 800` | 16× pixels. Extreme CPU load; mainly for screenshots/testing. |
+
+---
+
+## Troubleshooting & Logs
+
+- **Plugin didn't load / "WAD not found":** Make sure you ran `tools/pack_wad.py` and that `%APPDATA%\flarial\plugins\doom\assets\wad_0.bin` exists alongside `meta.json`.
+- **Stuck with controls in DOOM:** Enable/toggle **DOOM Control Release** in Flarial's module list (or press its keybind) to immediately hand input back to Minecraft.
+- **Inspecting diagnostic logs:** The plugin writes structured logs to Flarial's script store (`%APPDATA%\flarial\script-store\doom-v3\doom_log.json`). You can print them cleanly with:
+  ```powershell
+  python tools\read_log.py
+  ```
+
+---
+
+## Credits & License
+
+- Original DOOM engine by **id Software** (1993).
+- Based on [`doomgeneric`](https://github.com/ozkl/doomgeneric) and inspired by the original **Flarial V2 (`dll-oss`)** DOOM module implementation.
+- Licensed under the **GNU General Public License v2.0** — see [LICENSE](LICENSE) for full terms.
