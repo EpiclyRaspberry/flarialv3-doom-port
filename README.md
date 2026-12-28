@@ -4,6 +4,9 @@ A complete, self-contained **pure AngelScript** port of the DOOM engine running 
 
 Based on the original **Flarial V2 (`dll-oss`)** DOOM module and [`doomgeneric`](https://github.com/ozkl/doomgeneric), re-implemented from scratch in AngelScript to run natively inside Flarial V3's scripting engine.
 
+> [!TIP]
+> **Experimental GPU-Accelerated 3D Renderer:** Want to see DOOM's 3D rendering offloaded to the GPU at native monitor resolution using pure AngelScript (`pushProjMat` / `pushViewMat` + cached `WorldMesh` + hardware depth-scissor masking)? Check out the [`gpu-renderer`](https://github.com/EpiclyRaspberry/flarialv3-doom-port/tree/gpu-renderer) branch!
+
 ---
 
 ## Features
